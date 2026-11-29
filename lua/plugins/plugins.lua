@@ -173,12 +173,4 @@ return {
 	{ "dgrco/deepwater.nvim" },
 	-- Casey-Muratori-inspired theme
 	{ "https://github.com/luisiacc/handmade-hero-theme" },
-	-- otter for lsp completion in embedded languages (js inside html, snippets inside md etc)
-	{
-		'jmbuhr/otter.nvim',
-		dependencies = {
-			'nvim-treesitter/nvim-treesitter',
-		},
-		opts = {},
-	}
 }
