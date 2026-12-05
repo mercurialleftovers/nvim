@@ -19,6 +19,10 @@ if vim.fn.isdirectory(UNDODIR) == 0 then vim.fn.mkdir(UNDODIR, "p") end
 -- settings
 vim.cmd("colorscheme " .. COLORTHEME)
 vim.opt.guifont = { FONTNAME }
+if vim.fn.has("neovide") then
+	vim.keymap.set({ "n", "i", "c", "v", "t" }, "<F11>",
+		function() vim.g.neovide_fullscreen = not (vim.g.neovide_fullscreen) end, { silent = true, remap = false })
+end
 vim.o.showmode = false
 vim.o.wrap = false
 vim.opt.scrolloff = 20
