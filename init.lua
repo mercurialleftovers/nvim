@@ -1,28 +1,36 @@
--- PLUGINS
+-- PLUGINS & INCLUDES
 require("config.lazy")
+require("debug_stuff")
 -- globals
-NMODE_TERM = "<C-\\><C-n>"
-FONTNAME = "JetBrainsMono Nerd Font:h9"
+TERM_NORMAL_MODE = "<C-\\><C-n>"
+FONTNAME = "JetBrainsMono Nerd Font:h10"
 COLORTHEME = "retrobox"
-
 INTERPRETERS = {}
 INTERPRETERS["python"] = "python -i fname"
-INTERPRETERS["typst"] = "typst compile fname --open"
+INTERPRETERS["typst"] = "typst watch fname"
 INTERPRETERS["javascript"] = "node fname"
 INTERPRETERS["typescript"] = "node fname"
 -- INTERPRETERS["lua"] = ":'<,'>so" -- TODO(bader): well, the Runfile/RunChunk functions spawn a new terminal, so this won't work, you have to use as autocmd
 
 TEMPDIR = vim.fs.joinpath(vim.fn.stdpath("data"), "tempstuff")
 UNDODIR = vim.fs.joinpath(TEMPDIR, "undodir")
-BUILD_SCRIPT = "build.bat" -- TODO(bader): add *nix support (build.sh)
+if vim.fn.getenv("OS") == "Windows_NT" then
+	BUILD_SCRIPT = "build.bat"
+else
+	BUILD_SCRIPT = "build.sh"
+end
 if vim.fn.isdirectory(UNDODIR) == 0 then vim.fn.mkdir(UNDODIR, "p") end
 -- settings
 vim.cmd("colorscheme " .. COLORTHEME)
 vim.opt.guifont = { FONTNAME }
 if vim.fn.has("neovide") then
 	vim.keymap.set({ "n", "i", "c", "v", "t" }, "<F11>",
-		function() vim.g.neovide_fullscreen = not (vim.g.neovide_fullscreen) end, { silent = true, remap = false })
+		function()
+			vim.g.neovide_fullscreen = not (vim.g.neovide_fullscreen)
+		end,
+		{ silent = true, remap = false })
 end
+
 vim.o.showmode = false
 vim.o.wrap = false
 vim.opt.scrolloff = 20
@@ -59,7 +67,7 @@ vim.keymap.set({ "n", "i" }, "<C-c>", "<Esc>yy", { silent = true, noremap = true
 -- ctrl v
 vim.keymap.set({ "v" }, "<C-v>", "p", { silent = true, noremap = true })
 vim.keymap.set({ "n", "i" }, "<C-v>", "<Esc>p", { silent = true, noremap = true })
-vim.keymap.set({ "t" }, "<C-v>", NMODE_TERM .. "pi", { silent = true, noremap = true })
+vim.keymap.set({ "t" }, "<C-v>", TERM_NORMAL_MODE .. "pi", { silent = true, noremap = true })
 -- ctrl x
 vim.keymap.set({ "n", "i" }, "<C-x>", "<Esc>dd", { silent = true, noremap = true })
 vim.keymap.set({ "v" }, "<C-x>", "x", { silent = true, noremap = true })
@@ -75,10 +83,10 @@ vim.keymap.set({ "i", "v", "n", "t" }, "<C-Enter>", function() vim.cmd(":hor ter
 vim.keymap.set({ "i", "v", "n", "t" }, "<F6>", function() vim.cmd(":hor term") end,
 	{ silent = true, noremap = true })
 
-vim.keymap.set({ "t" }, "<Esc>", NMODE_TERM, { silent = true, noremap = true })
+vim.keymap.set({ "t" }, "<Esc>", TERM_NORMAL_MODE, { silent = true, noremap = true })
 -- ctrl-q
 vim.keymap.set({ "i", "v", "n", }, "<C-q>", "<Esc>:q!<Enter>", { silent = true, noremap = true })
-vim.keymap.set({ "t", }, "<C-q>", NMODE_TERM .. ":q!<Enter>", { silent = true, noremap = true })
+vim.keymap.set({ "t", }, "<C-q>", TERM_NORMAL_MODE .. ":q!<Enter>", { silent = true, noremap = true })
 -- tab and esc completion stuff
 vim.keymap.set({ "i", }, "<Tab>", function() if vim.fn.pumvisible() == 1 then return "<C-n>" else return "<Tab>" end end,
 	{ silent = true, noremap = true, expr = true })
@@ -103,11 +111,11 @@ vim.keymap.set({ "n", "v", "i", "t" }, "<S-a-l>", function() vim.cmd(":tabmove +
 -- windows
 for _, val in pairs({ "h", "j", "k", "l" }) do
 	vim.keymap.set({ "n", "v", "i" }, "<C-" .. val .. ">", "<Esc><C-w>" .. val, { silent = true, noremap = true })
-	vim.keymap.set({ "t" }, "<C-" .. val .. ">", NMODE_TERM .. "<C-w>" .. val, { silent = true, noremap = true })
+	vim.keymap.set({ "t" }, "<C-" .. val .. ">", TERM_NORMAL_MODE .. "<C-w>" .. val, { silent = true, noremap = true })
 	-- moving windows
 	vim.keymap.set({ "n", "v", "i" }, "<C-S-" .. val .. ">", "<Esc><C-w><S-" .. val .. ">",
 		{ silent = true, noremap = true })
-	vim.keymap.set({ "t" }, "<C-S-" .. val .. ">", NMODE_TERM .. "<C-w><S-" .. val .. ">",
+	vim.keymap.set({ "t" }, "<C-S-" .. val .. ">", TERM_NORMAL_MODE .. "<C-w><S-" .. val .. ">",
 		{ silent = true, noremap = true })
 end
 -- indentation
@@ -168,10 +176,6 @@ vim.keymap.set({ "i", "n", "v", "t" }, "<C-->", function() ChangeFontSize(-1) en
 -- move selection up and down + gq if formatting capability supplied by lsp
 vim.keymap.set("v", "<S-k>", ":m '<-2<CR>gv=gv", { silent = true, noremap = silent })
 vim.keymap.set("v", "<S-j>", ":m '>+1<CR>gv=gv", { silent = true, noremap = silent })
--- cd into the config dir
-function godir() vim.cmd("tcd " .. vim.fn.stdpath("config")) end
-
-vim.api.nvim_create_user_command("Dir", godir, { nargs = 0, range = false, bang = false })
 -- ctrl-bs
 vim.keymap.set("i", "<C-BS>", "<Esc>viwxa", { silent = true, noremap = true })
 -- ctrl-d (puny go at multicursor vscode-like ctrl-d)
@@ -187,29 +191,3 @@ vim.api.nvim_create_autocmd("FileType", {
 		vim.bo[e.buf].autocomplete = false
 	end,
 })
--- DEBUG SECTION ---------------------------------
--- print active lsp clients for the current buffer
-function view_lsp_clients()
-	local clients = vim.lsp.get_active_clients({ bufnr = 0 })
-	if #clients == 0 then
-		vim.notify("there are no LSPs running for this buffer.")
-	end
-	for _, client in pairs(clients) do
-		vim.print(client.name)
-	end
-end
-
-vim.api.nvim_create_user_command("ViewLsps", view_lsp_clients, { nargs = 0, range = false, bang = false })
-
--- TODO(bader): debug this shit
--- sourcing lua files instead of running them externally in a cmdline env like python or js
-vim.api.nvim_create_autocmd("FileType",
-	{
-		pattern = "lua",
-		callback = function()
-			vim.notify("a lua file was opened")
-			vim.keymap.set("v", "<F5>", ":'<,'>source<Enter>")
-			vim.keymap.set("n", "<F5>", ":%source<Enter>")
-		end,
-	}
-)
