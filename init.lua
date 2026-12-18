@@ -4,7 +4,7 @@ require("debug_stuff")
 -- globals
 TERM_NORMAL_MODE = "<C-\\><C-n>"
 FONTNAME = "JetBrainsMono Nerd Font:h10"
-COLORTHEME = "retrobox"
+COLORTHEME = "slate"
 INTERPRETERS = {}
 INTERPRETERS["python"] = "python -i fname"
 INTERPRETERS["typst"] = "typst watch fname"
@@ -85,8 +85,8 @@ vim.keymap.set({ "i", "v", "n", "t" }, "<F6>", function() vim.cmd(":hor term") e
 
 vim.keymap.set({ "t" }, "<Esc>", TERM_NORMAL_MODE, { silent = true, noremap = true })
 -- ctrl-q
-vim.keymap.set({ "i", "v", "n", }, "<C-q>", "<Esc>:q!<Enter>", { silent = true, noremap = true })
-vim.keymap.set({ "t", }, "<C-q>", TERM_NORMAL_MODE .. ":q!<Enter>", { silent = true, noremap = true })
+vim.keymap.set({ "i", "v", "n", }, "<C-q>", "<Esc>:bd!<Enter>", { silent = true, noremap = true })
+vim.keymap.set({ "t", }, "<C-q>", TERM_NORMAL_MODE .. ":bd!<Enter>", { silent = true, noremap = true })
 -- tab and esc completion stuff
 vim.keymap.set({ "i", }, "<Tab>", function() if vim.fn.pumvisible() == 1 then return "<C-n>" else return "<Tab>" end end,
 	{ silent = true, noremap = true, expr = true })
@@ -165,7 +165,7 @@ end
 vim.keymap.set({ "v" }, "<S-Enter>", RunChunk, { silent = true, noremap = true })
 -- font increase/decrese
 function ChangeFontSize(size)
-	local nbr_pattern = '\\d\\+'
+	local nbr_pattern = [[\d\+]]
 	local current_size = tonumber(vim.fn.matchstr(vim.o.guifont, nbr_pattern))
 	if current_size == nil then return end -- TODO(bader): figure out a way to get current font size without regexing for font_name(:h11)
 	vim.o.guifont = vim.fn.substitute(vim.o.guifont, nbr_pattern, current_size + size, "")
@@ -174,14 +174,10 @@ end
 vim.keymap.set({ "i", "n", "v", "t" }, "<C-=>", function() ChangeFontSize(1) end, { silent = true, noremap = true })
 vim.keymap.set({ "i", "n", "v", "t" }, "<C-->", function() ChangeFontSize(-1) end, { silent = true, noremap = true })
 -- move selection up and down + gq if formatting capability supplied by lsp
-vim.keymap.set("v", "<S-k>", ":m '<-2<CR>gv=gv", { silent = true, noremap = silent })
-vim.keymap.set("v", "<S-j>", ":m '>+1<CR>gv=gv", { silent = true, noremap = silent })
+vim.keymap.set("v", "<S-k>", ":m '<-2<CR>gv=gv", { silent = true, noremap = true })
+vim.keymap.set("v", "<S-j>", ":m '>+1<CR>gv=gv", { silent = true, noremap = true })
 -- ctrl-bs
 vim.keymap.set("i", "<C-BS>", "<Esc>viwxa", { silent = true, noremap = true })
--- ctrl-d (puny go at multicursor vscode-like ctrl-d)
-vim.keymap.set({ "i", "n" }, "<C-d>", "<Esc>viw")
-vim.keymap.set({ "v" }, "<C-d>", "*")
--- vim.keymap.set({ "v" }, "<S-C-d>", "<S-*>")
 -- TODO(bader): ask on gitub
 -- disabling autocomplete for prompt buffers like Telescope
 -- one of the experts (@g4lb) at github answered me with this
@@ -191,3 +187,57 @@ vim.api.nvim_create_autocmd("FileType", {
 		vim.bo[e.buf].autocomplete = false
 	end,
 })
+
+
+-- ==================== Jump to section ====================================================================================
+-- jumpt to next/previous section
+SECTION_PATTERN = {}
+SECTION_PATTERN["python"] = [[^@\w\+\.\w\+(.\+]] -- assume FastAPI
+SECTION_PATTERN["typst"] = [[^=\+]]              -- heading
+SECTION_PATTERN["html"] = [[<div.\+>]]           -- div
+SECTION_PATTERN["htmldjango"] = SECTION_PATTERN
+	["html"]                                     -- TODO(bader): it would be helpful if it takes into consideration the depth level so that it only jumps to same-level sections, especially usefull when doing html, may require some interfacing with TreeSitter
+
+-- TODO(bader): PrintSections in the future when it comes to HTML should render a python-like list of contents with divs, without their contents
+-- [[
+-- <div class="parent">
+-- 		<div class="child">
+-- 			<div class="grandchild"
+-- ]]
+
+function JumpToSection(previous)
+	local sectionPattern = SECTION_PATTERN[vim.o.filetype]
+	local flags = ''
+	if previous then
+		flags = 'b'
+	end
+	vim.fn.search(sectionPattern, flags)
+end
+
+vim.keymap.set({ "n", "i", "v" }, "<F12>", JumpToSection, { noremap = true, silent = true })
+vim.keymap.set({ "n", "i", "v" }, "<S-F12>", function() JumpToSection(true) end, { noremap = true, silent = true })
+-- render all section headings/titles
+function PrintSections()                                                                       -- TODO(bader): should be rendered in a Telescope floating window to facilitate jumping
+	local sectionPattern = SECTION_PATTERN[vim.o.filetype]
+	local bufferContent = vim.api.nvim_buf_get_lines(0, 0, vim.api.nvim_buf_line_count(0), false) -- TODO(bader): what is the last arg (strict_indexing) which is about out of bounds errors about ?
+	local routes = vim.fn.matchstrlist(bufferContent, sectionPattern)
+	vim.print(routes)
+end
+
+vim.keymap.set({ "n", "i", "v" }, "<s-F11>", PrintSections, { noremap = true, silent = true })
+
+
+-- TODO(bader): multicursor: (new in neovim 13.0)
+vim.keymap.set({ "n" }, "<C-d>", "nQ") -- TODO(bader): make the first one checks the nvim.multicursor namespaces for existing marks, if not, mark this word, else return "nQ" and eval as {expr = true}
+-- vim.keymap.set({ "v" }, "<C-d>", "*")
+-- vim.keymap.set({ "i", "n" }, "<C-d>", "wbQ*")
+-- vim.keymap.set({ "v" }, "<C-d>", "*")
+vim.keymap.set({ "n", "i", "v", "t" }, '<ESC>', function()
+	-- clear search highlights:
+	vim.cmd("noh")
+	-- clear cursors from multicursor
+	local mc_ns = vim.api.nvim_create_namespace('nvim.multicursor')
+	vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+	-- for escape to do its usual function as well
+	return "<ESC>"
+end, { expr = true })

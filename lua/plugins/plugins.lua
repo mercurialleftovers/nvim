@@ -90,6 +90,17 @@ return {
 				end
 			})
 
+			vim.api.nvim_create_autocmd("LspDetach", {
+				group = lsp_grp,
+				callback = function(ev)
+					local lsp_client_id = ev.data.client_id
+					local client = vim.lsp.get_client_by_id(lsp_client_id)
+					-- vim.print(client)
+					-- TODO(bader): pursue this until you close the client when the relevant buffers are all killed
+				end
+			})
+
+
 			-- autoformatting with lsp
 			vim.api.nvim_create_autocmd(
 				{
@@ -99,7 +110,8 @@ return {
 					pattern = { '*' },
 					callback = function(args)
 						if #vim.lsp.get_clients({ bufnr = 0 }) == 0 then return end
-						vim.lsp.buf.format({ bufnr = args.buf })
+						-- vim.lsp.buf.format({ bufnr = args.buf })
+						vim.lsp.buf.format({ bufnr = 0 }) -- assume calling buffer is always current buffer
 					end,
 					group = lsp_grp,
 				}
@@ -107,7 +119,15 @@ return {
 
 			-- harper_ls
 			vim.lsp.config("harper_ls", {
-				filetypes = { "typst, markdown, text, tex, html" } })
+				filetypes = { "markdown", "text", "tex", "html" } })
+			-- pyright
+			vim.lsp.config("pyright", {
+				python = {
+					analysis = {
+						typeCheckingMode = "strict",
+					},
+				},
+			})
 		end
 	},
 	-- lazydev to identify lua globals by lua_ls
